@@ -1,0 +1,6 @@
+.databricks/
+.env
+.databrickscfg
+__pycache__/
+.ipynb_checkpoints/
+*.pyc

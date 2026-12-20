@@ -1,0 +1,13 @@
+bundle:
+  name: rearc-data-quest
+
+include:
+  - resources/*.yml
+
+variables:
+  contact_email:
+    description: Contact email for BLS source requests
+
+targets:
+  assignment:
+    default: true

@@ -1,0 +1,18 @@
+resources:
+  pipelines:
+    rearc_pipeline:
+
+      name: Rearc_Data_Quest_Pipeline
+
+      catalog: rearc_quest
+      schema: rearc_bronze
+
+      serverless: true
+      continuous: false
+
+      edition: ADVANCED
+      channel: CURRENT
+
+      libraries:
+        - notebook:
+            path: ../notebooks/03_bls_datapipeline.ipynb

@@ -1,0 +1,37 @@
+resources:
+  jobs:
+    rearc_job:
+
+      name: Rearc_Data_Quest_Job
+
+      max_concurrent_runs: 1
+
+      queue:
+        enabled: true
+
+      parameters:
+        - name: contact_email
+          default: ${var.contact_email}
+
+      schedule:
+        quartz_cron_expression: "0 0 7 * * ?"
+        timezone_id: America/Chicago
+        pause_status: PAUSED
+
+      tasks:
+
+        - task_key: source_landing
+
+          notebook_task:
+            notebook_path: ../notebooks/02_source_landing.ipynb
+
+        - task_key: data_pipeline
+
+          depends_on:
+            - task_key: source_landing
+
+          run_if: ALL_SUCCESS
+
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.rearc_pipeline.id}
+            full_refresh: false
