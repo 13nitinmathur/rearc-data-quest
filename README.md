@@ -34,6 +34,8 @@ The landing notebook handles source synchronization. The pipeline uses Auto Load
 | notebooks/01_helper_functions.ipynb | Reusable source discovery, comparison, download, deletion and metadata functions |
 | notebooks/02_source_landing.ipynb | BLS synchronization and population JSON download |
 | notebooks/03_bls_datapipeline.ipynb | Bronze, Silver and Gold declarative definitions; alternative PySpark implementations |
+| [notebooks/05_validations.ipynb](notebooks/05_validations.ipynb) | Post-pipeline data quality checks, Gold output review, and Spark SQL/PySpark result comparisons |
+| [notebooks/06_cleanup_schemas.ipynb](notebooks/06_cleanup_schemas.ipynb) | Optional destructive reset of the project schemas and their contents for controlled development/testing only |
 | resources/rearc_pipeline.yml | Pipeline deployment configuration |
 | resources/rearc_job.yml | Job orchestration, dependency and schedule |
 | databricks.yml | Declarative Automation Bundle configuration |
@@ -124,7 +126,35 @@ ORDER BY year;
 
 As a reference check, the six population values previously retrieved for 2013–2018 yield a mean of 322,069,808.00 and a population standard deviation of 3,796,119.94. These are reference results, not hardcoded inputs; use the actual landed data to verify the final execution.
 
-Run each documented PySpark alternative separately against the Silver tables, then compare it against the published Gold result using `exceptAll` in both directions. Confirm that there are no duplicate observation business keys or Gold series IDs, and that the Q3 Gold row count equals the filtered Silver row count. A missing population in Q3 is allowed.
+### Run the validation notebook
+
+After a successful landing and pipeline run, open [05_validations.ipynb](notebooks/05_validations.ipynb) as a regular Databricks notebook and run its cells in order. This notebook is a post-run validation utility, not a declarative pipeline source or a required task in the recurring job.
+
+| Validation area | Checks performed |
+|---|---|
+| Control and Bronze | Inspect ingestion metadata, captured raw file versions, file counts and active files |
+| Silver observations | Check duplicate business keys (`series_id`, `year`, `period`), data types, historical coverage and period distribution |
+| Silver series and population | Check descriptive-label coverage, duplicate series IDs and population years, and availability of all six years required for Q1 |
+| Gold Q1 | Display population statistics and compare the Spark SQL result with the PySpark calculation |
+| Gold Q2 | Check one row per observed series, coverage of every observed series, annual-only series and a sample series' quarterly totals; compare both implementations |
+| Gold Q3 | Verify Silver/Gold row counts, year uniqueness and available/missing population counts; compare both implementations |
+
+For each Gold question, the notebook independently calculates the answer from Silver using PySpark and uses `exceptAll` in both directions to assert that the result matches the published Spark SQL Gold table. Review SQL diagnostic outputs as well as the assertions: duplicate and missing-key queries should return no rows, the Q3 Silver and Gold counts should agree, and a missing population in Q3 is allowed. Capture the actual results for the submission screenshots.
+
+## Optional development cleanup
+
+[06_cleanup_schemas.ipynb](notebooks/06_cleanup_schemas.ipynb) provides a manual reset of the project in the `rearc_quest` catalog. It executes `DROP SCHEMA IF EXISTS ... CASCADE` for `rearc_landing`, `rearc_bronze`, `rearc_silver`, `rearc_gold`, and `rearc_control`.
+
+> **Warning:** This notebook is destructive. It drops the schemas and their contained tables, views, managed Volume and ingestion metadata. Raw landed files and ingestion history can be lost. It does not drop the catalog itself or delete the job or pipeline definitions. Never include it in the recurring job or use it for a normal rerun.
+
+Use only in an isolated development/test environment when an intentional clean start is needed:
+
+1. Confirm the catalog and schema names, back up anything needed, pause the job schedule, and ensure no job or pipeline updates are running.
+2. Run the cleanup notebook manually only if deleting these resources is intended.
+3. Run `00_onetime_setup` to recreate the schemas, Volume and ingestion control table.
+4. Run `02_source_landing` to download the source files again.
+5. Reinitialize or recreate the declarative pipeline as needed for a clean rebuild of its tables and streaming state; do not assume dropping schemas resets pipeline checkpoints.
+6. Run `05_validations` after the pipeline completes to verify the rebuilt datasets.
 
 ## Operational notes
 
